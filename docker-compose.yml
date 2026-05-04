@@ -1,0 +1,98 @@
+services:
+  mongo:
+    image: mongo:6
+    container_name: slaid-mongo
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 })"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  central:
+    build:
+      context: ./central
+      dockerfile: Dockerfile
+    container_name: slaid-central
+    ports:
+      - "8443:8443"
+    environment:
+      SLAID_MONGO_URI: "mongodb://mongo:27017"
+      SLAID_MONGO_DB: "slaid"
+      SLAID_ALLOW_MEMORY_STORE: "false"
+      SLAID_HMAC_SECRET: "change-me"
+      SLAID_MODEL_DIR: "/models/ai"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    volumes:
+      - ./central:/app/central
+      - /home/amare/ai model:/models/ai:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import json, urllib.request; data = json.load(urllib.request.urlopen('http://127.0.0.1:8443/health', timeout=2)); raise SystemExit(0 if data.get('status') == 'ok' else 1)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  admin-dashboard:
+    build:
+      context: ./dashboard/admin
+    container_name: slaid-admin-dashboard
+    ports:
+      - "5174:5174"
+    depends_on:
+      central:
+        condition: service_healthy
+    environment:
+      VITE_API_TARGET: "http://central:8443"
+      VITE_WS_TARGET: "ws://central:8443"
+    volumes:
+      - ./dashboard/admin:/app
+      - /app/node_modules
+
+  security-dashboard:
+    build:
+      context: ./dashboard/security
+    container_name: slaid-security-dashboard
+    ports:
+      - "5175:5175"
+    depends_on:
+      central:
+        condition: service_healthy
+    environment:
+      VITE_API_TARGET: "http://central:8443"
+      VITE_WS_TARGET: "ws://central:8443"
+    volumes:
+      - ./dashboard/security:/app
+      - /app/node_modules
+
+  agent-001:
+    build:
+      context: .
+      dockerfile: agent/Dockerfile
+    container_name: slaid-agent-001
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      central:
+        condition: service_healthy
+    environment:
+      SLAID_CENTRAL_URL: "http://central:8443"
+      SLAID_HMAC_SECRET: "change-me"
+    volumes:
+      - ./agent:/app
+      - agent001_state:/state
+      - ./demo-logs/audit.log:/var/log/audit/audit.log:ro
+      - ./demo-logs/auth.log:/var/log/auth.log:ro
+      - ./demo-logs/syslog:/var/log/syslog:ro
+      - ./demo-logs/web.log:/var/log/apache2/access.log:ro
+
+volumes:
+  mongo_data:
+  agent001_state:

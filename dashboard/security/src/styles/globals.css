@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --c-base: #072A33;
+  --c-surface: #0D323B;
+  --c-elevated: #234E59;
+  --c-secondary: #4A7985;
+  --c-accent: #7EA5AE;
+  --c-text: #C5D5D9;
+  --c-critical: #FF5C5C;
+  --c-warning: #F0A45B;
+  --c-success: #5CB88A;
+  --c-info: #7EA5AE;
+}
+
+html, body, #root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(circle at 15% 10%, rgba(126,165,174,0.16), transparent 20%),
+    linear-gradient(180deg, #072A33 0%, #0A242D 100%);
+  color: var(--c-text);
+  font-family: "Plus Jakarta Sans", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+.shell {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  min-height: 100vh;
+}
+
+.card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-secondary);
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+
+.mono {
+  font-family: "JetBrains Mono", monospace;
+}
+
+@media (max-width: 960px) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+}

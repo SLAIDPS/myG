@@ -1,0 +1,113 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --c-base: #072A33;
+  --c-surface: #0D323B;
+  --c-elevated: #234E59;
+  --c-secondary: #4A7985;
+  --c-accent: #7EA5AE;
+  --c-text: #C5D5D9;
+  --c-critical: #FF5C5C;
+  --c-warning: #F0A45B;
+  --c-success: #5CB88A;
+  --c-info: #7EA5AE;
+  --c-text-on-critical: #FFFFFF;
+  --c-text-on-warning: #072A33;
+  --c-text-on-success: #072A33;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --shadow-card: 0 2px 8px rgba(0,0,0,0.3);
+  --shadow-elevated: 0 4px 16px rgba(0,0,0,0.4);
+  --shadow-modal: 0 8px 32px rgba(0,0,0,0.5);
+  --transition-fast: 150ms ease;
+  --transition-normal: 250ms ease;
+}
+
+html, body, #root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(circle at top left, rgba(126,165,174,0.18), transparent 25%),
+    radial-gradient(circle at 80% 20%, rgba(74,121,133,0.24), transparent 22%),
+    linear-gradient(180deg, #072A33 0%, #041C21 100%);
+  color: var(--c-text);
+  font-family: "Plus Jakarta Sans", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  min-height: 100vh;
+}
+
+.panel {
+  background: var(--c-surface);
+  border: 1px solid var(--c-secondary);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.panel:hover {
+  border-color: var(--c-accent);
+  box-shadow: var(--shadow-elevated);
+}
+
+.mono {
+  font-family: "JetBrains Mono", monospace;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 20px;
+  padding: 0.25rem 0.625rem;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.badge-critical { background: rgba(255,92,92,0.15); color: var(--c-critical); }
+.badge-warning { background: rgba(240,164,91,0.15); color: var(--c-warning); }
+.badge-success { background: rgba(92,184,138,0.15); color: var(--c-success); }
+.badge-info { background: rgba(126,165,174,0.15); color: var(--c-info); }
+
+.table-grid {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table-grid th,
+.table-grid td {
+  padding: 12px;
+  border-bottom: 1px solid rgba(74,121,133,0.3);
+  text-align: left;
+}
+
+.table-grid th {
+  background: var(--c-elevated);
+}
+
+.threat-item {
+  border-left: 4px solid var(--c-warning);
+  animation: slideIn 300ms ease;
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@media (max-width: 960px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+}

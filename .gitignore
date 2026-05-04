@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Node
+node_modules/
+dist/
+
+# Local databases and runtime files
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.log
+!demo-logs/*.log
+*.pid
+*.out
+
+# Runtime / state
+nonces.json
+agent/state.json
+agent/.runtime/
+mongodb_data/
+
+# Python env files / secrets
+.env
+.env.*
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.asc
+
+# Model artifacts (large/sensitive)
+ai model/*.keras
+ai model/*.pkl
+ai model/*.h5
+ai model/*.joblib
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

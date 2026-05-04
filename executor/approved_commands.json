@@ -1,0 +1,7 @@
+{
+  "block_ip": "iptables -A INPUT -s {ip} -j DROP",
+  "unblock_ip": "iptables -D INPUT -s {ip} -j DROP",
+  "rate_limit_ip": "iptables -A INPUT -p tcp --dport 22 -s {ip} -m recent --name SLAIDSSH --set",
+  "kill_process": "kill -9 {pid}",
+  "isolate_host": "iptables -P INPUT DROP && iptables -P OUTPUT DROP && iptables -A OUTPUT -d {central_ip} -j ACCEPT && iptables -A INPUT -s {central_ip} -j ACCEPT"
+}

@@ -1,0 +1,10 @@
+{
+  "attack_thresh": 0.06347668170928955,
+  "mse_floor": 0.019043004512786864,
+  "mse_floor_frac": 0.3,
+  "thresh_mult": 6,
+  "high_proba": 0.98,
+  "low_proba": 0.5,
+  "curve_power": 1.0,
+  "norm_ratio": 10
+}

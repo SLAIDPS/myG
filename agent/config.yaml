@@ -1,0 +1,25 @@
+agent_id: agent-001
+display_name: Web Server 01
+campus: main
+role: web
+batch_interval: 5
+heartbeat_interval: 10
+hmac_secret: change-me
+gpg_public_key: /app/keys/admin-public.asc
+signature_file: /app/agent.py.asc
+central:
+  url: http://127.0.0.1:8443
+  ca_cert: /app/ssl/ca.crt
+  cert: /app/ssl/agents/agent-001.crt
+  key: /app/ssl/agents/agent-001.key
+startup_catchup_mode: tail
+startup_tail_lines: 1000
+startup_since_seconds: 3600
+max_startup_backfill_events: 10000
+sources:
+  audit: /var/log/audit/audit.log
+  auth: /var/log/auth.log
+  syslog: /var/log/syslog
+  web: /var/log/apache2/access.log
+  windows_event: /var/log/windows_events.json
+  journal: /var/log/journal.json

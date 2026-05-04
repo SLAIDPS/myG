@@ -1,0 +1,22 @@
+services:
+  slaid-agent:
+    build:
+      context: ..
+      dockerfile: agent/Dockerfile
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    user: "1000:1000"
+    tmpfs:
+      - /tmp:size=10m,noexec,nosuid
+    volumes:
+      - slaid-agent-state:/state
+      - /var/log/audit/audit.log:/var/log/audit/audit.log:ro
+      - /var/log/auth.log:/var/log/auth.log:ro
+      - /var/log/syslog:/var/log/syslog:ro
+      - /var/log/apache2/access.log:/var/log/apache2/access.log:ro
+
+volumes:
+  slaid-agent-state:
