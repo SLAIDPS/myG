@@ -19,6 +19,11 @@ export async function getStats() {
   return data;
 }
 
+export async function getDashboardStats() {
+  const { data } = await client.get("/stats/dashboard");
+  return data;
+}
+
 export async function getAlerts(params: Record<string, string | number | undefined> = {}) {
   const { data } = await client.get("/alerts", { params });
   return data;

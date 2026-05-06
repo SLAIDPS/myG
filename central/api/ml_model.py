@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Request
 
-from central.middleware.rbac import require_permission
+from central.middleware.rbac import require_permission, require_role
 
 
 router = APIRouter(prefix="/api/v1/ml-model", tags=["ml-model"])
@@ -38,3 +38,9 @@ async def get_ml_model_info(request: Request, _user=Depends(require_permission("
             "encoders": request.app.state.runtime.ml_engine.encoders is not None,
         },
     }
+
+
+@router.get("/health")
+async def get_ml_health(request: Request, _user=Depends(require_role("admin", "security_user"))):
+    engine = request.app.state.runtime.ml_engine
+    return engine.get_health_report()

@@ -34,7 +34,28 @@ class MLEngine:
         self.scaler = None
         self.encoders = None
         self.stats = self._load_stats()
+        self.total_logs_processed = 0
+        self.ml_window_evaluations = 0
+        self.detections_triggered = 0
+        self.buffer_full_count = 0
         self._load_optional_models()
+
+    # ------------------------------------------------------------------
+    # Health / diagnostics
+
+    def get_health_report(self) -> dict[str, Any]:
+        return {
+            "ae_model_loaded": self.ae_model is not None,
+            "gbm_model_loaded": self.gbm_model is not None,
+            "scaler_loaded": self.scaler is not None,
+            "encoders_loaded": self.encoders is not None,
+            "stats": self.stats,
+            "total_logs_processed": self.total_logs_processed,
+            "ml_window_evaluations": self.ml_window_evaluations,
+            "detections_triggered": self.detections_triggered,
+            "buffer_full_count": self.buffer_full_count,
+            "buffer_stats": {agent_id: len(buffer) for agent_id, buffer in self.buffers.items()},
+        }
 
     # ------------------------------------------------------------------
     # Public API
@@ -52,6 +73,7 @@ class MLEngine:
         """
         try:
             vector = self._preprocess_log(log_doc)
+            self.total_logs_processed += 1
         except Exception:
             log.exception("ML preprocess failed for agent=%s", log_doc.get("verified_agent_id"))
             return None
@@ -59,6 +81,14 @@ class MLEngine:
         agent_id = log_doc.get("verified_agent_id", "unknown")
         buffer = self.buffers[agent_id]
         buffer.append(vector)
+        log.debug(
+            "ML buffer update: agent=%s buffer_size=%d vector_shape=%s",
+            agent_id,
+            len(buffer),
+            vector.shape,
+        )
+        if len(buffer) >= 20:
+            self.buffer_full_count += 1
 
         if len(buffer) < 20:
             return None
@@ -67,6 +97,7 @@ class MLEngine:
             window = np.array(list(buffer)[-20:], dtype=np.float32)
             sequence = window.reshape(1, 20, 17)
             scaled_sequence = self._scale_sequence(sequence)
+            self.ml_window_evaluations += 1
 
             reconstructed = self._reconstruct(scaled_sequence)
             mse = float(np.mean(np.square(scaled_sequence - reconstructed)))
@@ -77,10 +108,18 @@ class MLEngine:
             gbm_prob = result["gbm_prob"]
             ts = calculate_threat_score(mse, gbm_prob, [], self.stats)
             tl = threat_label(ts)
+            if result["label"] != "Normal":
+                self.detections_triggered += 1
 
-            log.debug(
-                "ML result: agent=%s result=%s mse=%.5f gbm=%.4f score=%d label=%s",
-                agent_id, result["label"], mse, gbm_prob, ts, tl,
+            log.info(
+                "ML result: agent=%s label=%s mse=%.5f gbm=%.4f score=%d confidence=%.2f buffer=%d",
+                agent_id,
+                result["label"],
+                mse,
+                gbm_prob,
+                ts,
+                result["confidence"],
+                len(buffer),
             )
 
             return {
