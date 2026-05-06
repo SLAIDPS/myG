@@ -6,11 +6,18 @@ import json
 from pathlib import Path
 
 # Config
-CENTRAL_URL = "http://127.0.0.1:8443"
+CENTRAL_URL = os.getenv("SLAID_CENTRAL_URL", "http://127.0.0.1:8443")
 EXECUTOR_URL = "http://127.0.0.1:9001"
 LOG_FILE = "/tmp/validate_auth.log"
 AGENT_ID = "validate-agent-001"
-HMAC_SECRET = "change-me"
+HMAC_SECRET = os.getenv("SLAID_HMAC_SECRET")
+ADMIN_PASSWORD = os.getenv("SLAID_ADMIN_PASSWORD")
+
+
+def require_env(name, value):
+    if value:
+        return value
+    raise SystemExit(f"Set {name} before running this script")
 
 def start_process(args, name, env_updates=None):
     env = os.environ.copy()
@@ -46,7 +53,7 @@ def main():
     print("[1/5] Starting Central Server...")
     central_proc, central_log = start_process(["./.venv/bin/python", "-m", "central.main"], "central_val", {
         "SLAID_ALLOW_MEMORY_STORE": "true",
-        "SLAID_HMAC_SHARED_SECRET": HMAC_SECRET
+        "SLAID_HMAC_SECRET": require_env("SLAID_HMAC_SECRET", HMAC_SECRET),
     })
     
     if not wait_for_url(f"{CENTRAL_URL}/health"):
@@ -55,7 +62,10 @@ def main():
         return
 
     # Enable IPS via API
-    token = requests.post(f"{CENTRAL_URL}/api/v1/auth/login", json={"username": "admin", "password": "Admin@12345!"}).json().get("access_token")
+    token = requests.post(
+        f"{CENTRAL_URL}/api/v1/auth/login",
+        json={"username": "admin", "password": require_env("SLAID_ADMIN_PASSWORD", ADMIN_PASSWORD)},
+    ).json().get("access_token")
     requests.post(f"{CENTRAL_URL}/api/v1/config", json={"auto_response_enabled": True, "auto_response_min_severity": "high"}, headers={"Authorization": f"Bearer {token}"})
     print("IPS Enabled.")
 
@@ -83,7 +93,7 @@ def main():
             "SLAID_JOURNAL_LOG": "",
             "SLAID_CENTRAL_URL": CENTRAL_URL,
             "SLAID_STARTUP_CATCHUP_MODE": "from_start",
-            "SLAID_HMAC_SECRET": HMAC_SECRET
+            "SLAID_HMAC_SECRET": require_env("SLAID_HMAC_SECRET", HMAC_SECRET)
         })
         
         # Wait for agent to connect and heartbeat
@@ -98,7 +108,10 @@ def main():
         
         alert_found = False
         for _ in range(20):
-            token = requests.post(f"{CENTRAL_URL}/api/v1/auth/login", json={"username": "admin", "password": "Admin@12345!"}).json().get("access_token")
+            token = requests.post(
+                f"{CENTRAL_URL}/api/v1/auth/login",
+                json={"username": "admin", "password": require_env("SLAID_ADMIN_PASSWORD", ADMIN_PASSWORD)},
+            ).json().get("access_token")
             alerts = requests.get(f"{CENTRAL_URL}/api/v1/alerts", headers={"Authorization": f"Bearer {token}"}).json()
             if any("ssh_brute_force" in str(a) for a in alerts):
                 print("SUCCESS: Alert detected!")
@@ -127,7 +140,7 @@ def main():
             "SLAID_JOURNAL_LOG": "",
             "SLAID_CENTRAL_URL": CENTRAL_URL,
             "SLAID_STARTUP_CATCHUP_MODE": "tail",
-            "SLAID_HMAC_SECRET": HMAC_SECRET
+            "SLAID_HMAC_SECRET": require_env("SLAID_HMAC_SECRET", HMAC_SECRET)
         })
         
         time.sleep(5)
@@ -135,7 +148,10 @@ def main():
 
         # 5. IPS Behavior (Auto-Response)
         print("[5/5] Validating IPS Auto-Response...")
-        token = requests.post(f"{CENTRAL_URL}/api/v1/auth/login", json={"username": "admin", "password": "Admin@12345!"}).json().get("access_token")
+        token = requests.post(
+            f"{CENTRAL_URL}/api/v1/auth/login",
+            json={"username": "admin", "password": require_env("SLAID_ADMIN_PASSWORD", ADMIN_PASSWORD)},
+        ).json().get("access_token")
         
         # Wait for auto-response to be processed
         for _ in range(10):

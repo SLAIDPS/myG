@@ -12,7 +12,7 @@ import MyCases from "./pages/MyCases";
 function Login() {
   const { submit, loading } = useAuth();
   const [username, setUsername] = useState("secops");
-  const [password, setPassword] = useState("Security@12345!");
+  const [password, setPassword] = useState("");
 
   return (
     <div className="flex min-h-screen items-center justify-center p-6">

@@ -1,14 +1,25 @@
 import requests
 import json
 import time
+import os
 
-CENTRAL_URL = "http://127.0.0.1:8443"
-HMAC_SECRET = "change-me"
+CENTRAL_URL = os.getenv("SLAID_CENTRAL_URL", "http://127.0.0.1:8443")
 AGENT_ID = "test-agent"
+HMAC_SECRET = os.getenv("SLAID_HMAC_SECRET")
+ADMIN_PASSWORD = os.getenv("SLAID_ADMIN_PASSWORD")
+
+
+def require_env(name, value):
+    if value:
+        return value
+    raise SystemExit(f"Set {name} before running this script")
 
 def main():
     # 1. Login to get token
-    login_resp = requests.post(f"{CENTRAL_URL}/api/v1/auth/login", json={"username": "admin", "password": "Admin@12345!"})
+    login_resp = requests.post(
+        f"{CENTRAL_URL}/api/v1/auth/login",
+        json={"username": "admin", "password": require_env("SLAID_ADMIN_PASSWORD", ADMIN_PASSWORD)},
+    )
     token = login_resp.json()["access_token"]
     
     # 2. Prepare logs
@@ -36,7 +47,7 @@ def main():
     from datetime import datetime, timezone
     
     body = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    signature = hmac.new(HMAC_SECRET.encode("utf-8"), body, hashlib.sha256).hexdigest()
+    signature = hmac.new(require_env("SLAID_HMAC_SECRET", HMAC_SECRET).encode("utf-8"), body, hashlib.sha256).hexdigest()
     
     headers = {
         "Content-Type": "application/json",

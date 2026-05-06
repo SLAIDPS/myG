@@ -7,6 +7,13 @@ from pathlib import Path
 
 CENTRAL_URL = "http://127.0.0.1:8443"
 LOG_FILE = "/tmp/test_auth.log"
+ADMIN_PASSWORD = os.getenv("SLAID_ADMIN_PASSWORD")
+
+
+def require_env(name, value):
+    if value:
+        return value
+    raise SystemExit(f"Set {name} before running this script")
 
 def setup_log():
     with open(LOG_FILE, "w") as f:
@@ -43,9 +50,12 @@ def main():
             try:
                 # Use admin credentials to check alerts
                 # But first we need to login
-                auth_resp = requests.post(f"{CENTRAL_URL}/api/v1/auth/login", 
-                                        json={"username": "admin", "password": "Admin@12345!"}, 
-                                        verify=False, timeout=5)
+                auth_resp = requests.post(
+                    f"{CENTRAL_URL}/api/v1/auth/login",
+                    json={"username": "admin", "password": require_env("SLAID_ADMIN_PASSWORD", ADMIN_PASSWORD)},
+                    verify=False,
+                    timeout=5,
+                )
                 token = auth_resp.json().get("access_token")
                 
                 resp = requests.get(f"{CENTRAL_URL}/api/v1/alerts", 

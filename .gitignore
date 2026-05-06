@@ -50,3 +50,7 @@ ai model/*.joblib
 Thumbs.db
 .idea/
 .vscode/
+.codex/
+state.json
+*.csr
+*.srl

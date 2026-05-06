@@ -16,7 +16,22 @@ export default function Users() {
 
   return (
     <div className="space-y-6">
-      <button className="rounded-sm bg-accent px-4 py-2 text-sm font-medium text-base" onClick={() => createUser({ username: `analyst${users.length + 1}`, password: "Security@12345!", role: "security_user", full_name: "Security Analyst", email: `analyst${users.length + 1}@slaid.local` }).then(refresh)}>
+      <button
+        className="rounded-sm bg-accent px-4 py-2 text-sm font-medium text-base"
+        onClick={() => {
+          const password = window.prompt("Enter a temporary password for the new analyst");
+          if (!password) {
+            return;
+          }
+          createUser({
+            username: `analyst${users.length + 1}`,
+            password,
+            role: "security_user",
+            full_name: "Security Analyst",
+            email: `analyst${users.length + 1}@slaid.local`,
+          }).then(refresh);
+        }}
+      >
         Create Analyst
       </button>
       <DataTable

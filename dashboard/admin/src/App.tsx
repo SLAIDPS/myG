@@ -18,7 +18,7 @@ import Network from "./pages/Network";
 function LoginScreen() {
   const { login, loading } = useAuth();
   const [username, setUsername] = useState("admin");
-  const [password, setPassword] = useState("Admin@12345!");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   return (
