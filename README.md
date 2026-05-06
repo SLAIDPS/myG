@@ -17,7 +17,7 @@ The old `backend/` and `frontend/` trees remain only as temporary legacy referen
 
 By default the new central server loads its ML assets from:
 
-`/home/amare/ai model`
+`/home/amare/assist-main/ai model`
 
 Expected files:
 

@@ -173,12 +173,26 @@ class MLEngine:
                 model = pickle.load(fh)
             log.info("%s loaded from %s", name, path)
             return model
+        except ModuleNotFoundError as exc:
+            log.warning(
+                "%s requires optional dependency '%s' and will remain disabled",
+                name,
+                exc.name,
+            )
+            return None
         except Exception:
             try:
                 import joblib  # type: ignore[import]
                 model = joblib.load(path)
                 log.info("%s loaded via joblib from %s", name, path)
                 return model
+            except ModuleNotFoundError as exc:
+                log.warning(
+                    "%s requires optional dependency '%s' and will remain disabled",
+                    name,
+                    exc.name,
+                )
+                return None
             except Exception:
                 log.exception("Failed to load %s from %s", name, path)
                 return None

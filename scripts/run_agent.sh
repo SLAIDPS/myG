@@ -6,9 +6,14 @@ cd "$ROOT_DIR/agent"
 
 export PYTHONUNBUFFERED=1
 export SLAID_CENTRAL_URL="${SLAID_CENTRAL_URL:-http://127.0.0.1:8443}"
-export SLAID_MODEL_DIR="${SLAID_MODEL_DIR:-/home/amare/ai model}"
+export SLAID_MODEL_DIR="${SLAID_MODEL_DIR:-$ROOT_DIR/ai model}"
 export SLAID_STATE_PATH="${SLAID_STATE_PATH:-$ROOT_DIR/agent/.runtime/state.json}"
 USE_DEMO_LOGS="${SLAID_USE_DEMO_LOGS:-true}"
+
+python_works() {
+  local candidate="$1"
+  [[ -n "$candidate" ]] && command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys' >/dev/null 2>&1
+}
 
 pick_first_readable() {
   for path in "$@"; do
@@ -45,12 +50,15 @@ if [[ -z "${SLAID_AUDIT_LOG}" && -z "${SLAID_AUTH_LOG}" && -z "${SLAID_SYSLOG_LO
 fi
 
 PYTHON_BIN="${PYTHON_BIN:-}"
-if [[ -z "$PYTHON_BIN" ]]; then
-  if [[ -x "$ROOT_DIR/.venv/bin/python" ]]; then
-    PYTHON_BIN="$ROOT_DIR/.venv/bin/python"
-  else
-    PYTHON_BIN="python3"
+if [[ -n "$PYTHON_BIN" ]]; then
+  if ! python_works "$PYTHON_BIN"; then
+    echo "ERROR: configured PYTHON_BIN is not usable: $PYTHON_BIN"
+    exit 1
   fi
+elif [[ -x "$ROOT_DIR/.venv/bin/python" ]] && python_works "$ROOT_DIR/.venv/bin/python"; then
+  PYTHON_BIN="$ROOT_DIR/.venv/bin/python"
+else
+  PYTHON_BIN="python3"
 fi
 
 "$ROOT_DIR/scripts/wait_for_backend.sh"

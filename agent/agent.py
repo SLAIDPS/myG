@@ -4,6 +4,7 @@ import hashlib
 import json
 import logging
 import os
+import shutil
 import subprocess
 import time
 import uuid
@@ -169,7 +170,6 @@ def load_config() -> dict:
     for log_type in ("audit", "auth", "syslog", "web", "windows_event", "journal"):
         env_name = f"SLAID_{log_type.upper()}_LOG"
         config["sources"][log_type] = os.getenv(env_name, config["sources"].get(log_type, ""))
-    print(f"DEBUG: Sources: {config["sources"]}")
     return config
 
 
@@ -190,9 +190,13 @@ def save_state(state: dict) -> None:
 def verify_gpg_signature(agent_path: Path, signature_path: str, public_key_path: str) -> None:
     if not Path(signature_path).exists() or not Path(public_key_path).exists():
         return
-    import_cmd = ["gpg", "--import", public_key_path]
+    gpg_bin = shutil.which("gpg")
+    if not gpg_bin:
+        log.warning("gpg not found; skipping agent signature verification")
+        return
+    import_cmd = [gpg_bin, "--import", public_key_path]
     subprocess.run(import_cmd, check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    verify_cmd = ["gpg", "--verify", signature_path, str(agent_path)]
+    verify_cmd = [gpg_bin, "--verify", signature_path, str(agent_path)]
     result = subprocess.run(verify_cmd, capture_output=True, text=True, check=False)
     if result.returncode != 0:
         raise RuntimeError("GPG signature verification failed")

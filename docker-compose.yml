@@ -22,14 +22,15 @@ services:
       SLAID_MONGO_URI: "mongodb://mongo:27017"
       SLAID_MONGO_DB: "slaid"
       SLAID_ALLOW_MEMORY_STORE: "false"
-      SLAID_HMAC_SECRET: "change-me"
+      SLAID_HMAC_SECRET: "${SLAID_HMAC_SECRET:-compose-dev-hmac-secret}"
+      SLAID_JWT_SECRET: "${SLAID_JWT_SECRET:-compose-dev-jwt-secret}"
       SLAID_MODEL_DIR: "/models/ai"
     depends_on:
       mongo:
         condition: service_healthy
     volumes:
       - ./central:/app/central
-      - /home/amare/ai model:/models/ai:ro
+      - ./ai model:/models/ai:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import json, urllib.request; data = json.load(urllib.request.urlopen('http://127.0.0.1:8443/health', timeout=2)); raise SystemExit(0 if data.get('status') == 'ok' else 1)"]
       interval: 5s
@@ -84,9 +85,10 @@ services:
         condition: service_healthy
     environment:
       SLAID_CENTRAL_URL: "http://central:8443"
-      SLAID_HMAC_SECRET: "change-me"
+      SLAID_HMAC_SECRET: "${SLAID_HMAC_SECRET:-compose-dev-hmac-secret}"
     volumes:
       - ./agent:/app
+      - ./central/ssl:/app/ssl:ro
       - agent001_state:/state
       - ./demo-logs/audit.log:/var/log/audit/audit.log:ro
       - ./demo-logs/auth.log:/var/log/auth.log:ro

@@ -13,6 +13,7 @@ services:
       - /tmp:size=10m,noexec,nosuid
     volumes:
       - slaid-agent-state:/state
+      - ../central/ssl:/app/ssl:ro
       - /var/log/audit/audit.log:/var/log/audit/audit.log:ro
       - /var/log/auth.log:/var/log/auth.log:ro
       - /var/log/syslog:/var/log/syslog:ro
