@@ -1,0 +1,112 @@
+[
+  {
+    "id": "F-SECRET-002",
+    "title": "Executable runtime defaults still contain insecure secrets and seeded passwords",
+    "category": "Secrets Management",
+    "severity": "Critical",
+    "location": "central/config.py:17,31,49,52; agent/config.yaml:7; executor/executor.py:21; backend/config.py:65,101-102,133,136",
+    "evidence": "Executable defaults still include change-me, change-this-jwt-secret, seeded admin/security passwords, and demo agent tokens. Central only blocks some of these outside memory-store mode.",
+    "recommended_fix": "Apply analysis/patches/0001-require-runtime-secrets.patch, move secrets to env or secret mounts, and rotate any previously used values.",
+    "estimated_dev_hours": "4-6",
+    "priority": "P1"
+  },
+  {
+    "id": "F-DEPEND-001",
+    "title": "Supported Python runtime is not enforced for the pinned ML stack",
+    "category": "Dependency Management",
+    "severity": "High",
+    "location": "requirements.slaid.txt; central/requirements.txt; backend/requirements.txt",
+    "evidence": "On this host (Python 3.13), the active stack starts only in degraded ML mode because tensorflow and scikit-learn are not practically available under the local runtime.",
+    "recommended_fix": "Define and enforce a supported Python version matrix, or make the central runtime container-only.",
+    "estimated_dev_hours": "3-5",
+    "priority": "P1"
+  },
+  {
+    "id": "F-TEST-001",
+    "title": "Central test suite is partially stale and partially hanging",
+    "category": "Tests/Coverage",
+    "severity": "High",
+    "location": "central/tests/test_logs_routing_and_worker.py:11-62; central/tests/test_auto_response.py:27-103; central/tests/test_rbac_policy.py",
+    "evidence": "Direct test execution shows stale queue assumptions in test_logs_routing_and_worker.py and 20-second hangs in auto-response and RBAC tests.",
+    "recommended_fix": "Refresh tests to the current rule-to-ml-to-db pipeline, isolate async waits, and debug store or event-loop deadlocks before making central suite gating.",
+    "estimated_dev_hours": "4-6",
+    "priority": "P1"
+  },
+  {
+    "id": "F-INFRA-001",
+    "title": "Python service container images still run as root",
+    "category": "Packaging/Deployment",
+    "severity": "High",
+    "location": "central/Dockerfile:1-8; backend/Dockerfile:1-11",
+    "evidence": "The active Python service images still run as root and use broad COPY patterns. Node images were improved on this branch, but Python images remain privileged.",
+    "recommended_fix": "Review and apply analysis/patches/0002-non-root-python-services.patch, then validate mounted-path permissions and health checks.",
+    "estimated_dev_hours": "4-6",
+    "priority": "P2"
+  },
+  {
+    "id": "F-ARCH-001",
+    "title": "Dual active and legacy stacks create operational drift",
+    "category": "Documentation / Deployment",
+    "severity": "High",
+    "location": "repository root (central/, dashboard/*, backend/, frontend/)",
+    "evidence": "The repo still ships two overlapping architectures. Multiple scripts, env examples, and defaults had drifted enough to break startup and mislead operators.",
+    "recommended_fix": "Archive or split the legacy stack, or add an explicit support matrix and deprecation plan in the root docs.",
+    "estimated_dev_hours": "4-8",
+    "priority": "P2"
+  },
+  {
+    "id": "F-FRONTEND-001",
+    "title": "Legacy frontend dashboard tests are stale against the current UI",
+    "category": "Tests/Coverage",
+    "severity": "Medium",
+    "location": "frontend/src/pages/Dashboard.test.jsx:137-395",
+    "evidence": "npm test fails because the tests still expect LIVE and Pause Auto Refresh, while the current UI renders POLLING and Pause Polling.",
+    "recommended_fix": "Update the test suite to current UI behavior, or restore the older labels if they were intentionally changed by mistake.",
+    "estimated_dev_hours": "2-4",
+    "priority": "P2"
+  },
+  {
+    "id": "F-FRONTEND-002",
+    "title": "Legacy frontend still has effect-driven state update lint errors",
+    "category": "Reliability / Frontend Quality",
+    "severity": "Medium",
+    "location": "frontend/src/components/AlertPopup.jsx:7-19; frontend/src/components/AuditPanel.jsx:110-124",
+    "evidence": "npm run lint still reports react-hooks/set-state-in-effect errors and one dependency warning in effect-driven state resets.",
+    "recommended_fix": "Refactor these components to derive state during render or reset state from event handlers instead of synchronous useEffect updates.",
+    "estimated_dev_hours": "2-3",
+    "priority": "P2"
+  },
+  {
+    "id": "F-CI-001",
+    "title": "No CI workflow validates the mixed Python and frontend stacks",
+    "category": "CI/CD",
+    "severity": "Medium",
+    "location": ".github/ (missing)",
+    "evidence": "No CI workflow files exist. The central test drift and legacy frontend test failures were not being caught automatically.",
+    "recommended_fix": "Add a CI pipeline for scripts/check.sh, pytest suites, dashboard builds, and legacy frontend tests/lint until the legacy stack is archived.",
+    "estimated_dev_hours": "3-5",
+    "priority": "P2"
+  },
+  {
+    "id": "F-OBS-001",
+    "title": "The active central service lacks basic metrics and telemetry",
+    "category": "Observability / Monitoring",
+    "severity": "Medium",
+    "location": "central/main.py; central/runtime.py",
+    "evidence": "Logging is basic logging.basicConfig; there is no metrics endpoint, tracing, queue-depth telemetry, or worker latency instrumentation.",
+    "recommended_fix": "Add structured logs plus a metrics endpoint for queue depth, worker failures, alert rate, and ingest latency.",
+    "estimated_dev_hours": "6-10",
+    "priority": "P2"
+  },
+  {
+    "id": "F-PERF-001",
+    "title": "InMemoryStore remains demo-grade and uses linear scans",
+    "category": "Performance",
+    "severity": "Low",
+    "location": "central/store.py",
+    "evidence": "InMemoryStore keeps logs, raw logs, and alerts in Python lists and uses O(n) filtering. This is acceptable for demo mode but not for long-lived deployments.",
+    "recommended_fix": "Keep InMemoryStore as demo-only, cap its retention aggressively, and use MongoDB for any persistent deployment.",
+    "estimated_dev_hours": "4-8",
+    "priority": "P3"
+  }
+]

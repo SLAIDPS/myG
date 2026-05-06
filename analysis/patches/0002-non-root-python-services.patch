@@ -1,0 +1,43 @@
+diff --git a/backend/Dockerfile b/backend/Dockerfile
+index 7bf9382..77457e8 100644
+--- a/backend/Dockerfile
++++ b/backend/Dockerfile
+@@ -1,11 +1,17 @@
+ FROM python:3.13-slim
+ 
++RUN addgroup --system slaid && adduser --system --ingroup slaid slaid
+ WORKDIR /app
+ 
+ COPY requirements.txt .
+ RUN pip install --no-cache-dir -r requirements.txt
+ 
+-COPY . .
++COPY --chown=slaid:slaid . .
+ 
+ ENV SLAID_ENABLE_SIMULATOR=false
++ENV PYTHONDONTWRITEBYTECODE=1
++ENV PYTHONUNBUFFERED=1
+ EXPOSE 8000
++
++USER slaid
+ CMD ["python", "run.py"]
+diff --git a/central/Dockerfile b/central/Dockerfile
+index 2fe6de9..4677a1a 100644
+--- a/central/Dockerfile
++++ b/central/Dockerfile
+@@ -1,8 +1,14 @@
+ FROM python:3.10-slim
+ 
++RUN addgroup --system slaid && adduser --system --ingroup slaid slaid
+ WORKDIR /app
+ COPY requirements.txt /tmp/requirements.txt
+ RUN pip install --no-cache-dir -r /tmp/requirements.txt
+-COPY . /app/central
++COPY --chown=slaid:slaid . /app/central
++
++ENV PYTHONDONTWRITEBYTECODE=1
++ENV PYTHONUNBUFFERED=1
++
++USER slaid
+ EXPOSE 8443
+ CMD ["python", "-m", "central.main"]
