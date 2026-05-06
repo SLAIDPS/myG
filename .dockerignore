@@ -1,0 +1,15 @@
+.git
+.gitignore
+.pytest_cache
+.venv
+.codex
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+node_modules/
+analysis/
+demo-logs/
+frontend/node_modules/
+dashboard/admin/node_modules/
+dashboard/security/node_modules/
