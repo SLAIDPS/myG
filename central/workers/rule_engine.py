@@ -5,6 +5,7 @@ import re
 from collections import defaultdict, deque
 from datetime import datetime, timedelta
 from typing import Any
+from urllib.parse import unquote_plus
 
 from central.workers.threat_score import calculate_threat_score, threat_label
 
@@ -55,6 +56,7 @@ class RuleEngine:
         if not matches:
             # Benign event output
             matches.append({
+                "rule_id": "benign_event",
                 "rule_name": "benign_event",
                 "log_type": log_type,
                 "severity": "low",
@@ -83,6 +85,7 @@ class RuleEngine:
             if count >= 5:
                 confidence = min(1.0, 0.5 + 0.1 * (count - 5))
                 matches.append({
+                    "rule_id": "win_failed_login_burst",
                     "rule_name": "win_failed_login_burst",
                     "log_type": "windows_event",
                     "severity": "high" if count >= 10 else "medium",
@@ -95,6 +98,7 @@ class RuleEngine:
         if str(log.get("eventID")) in {"4672", "4670"}:
             user = log.get("user") or log.get("userName")
             matches.append({
+                "rule_id": "win_privilege_escalation",
                 "rule_name": "win_privilege_escalation",
                 "log_type": "windows_event",
                 "severity": "high",
@@ -107,6 +111,7 @@ class RuleEngine:
         if str(log.get("eventID")) in {"4697", "7045"}:
             svc = log.get("serviceName") or log.get("taskName")
             matches.append({
+                "rule_id": "win_suspicious_service_task",
                 "rule_name": "win_suspicious_service_task",
                 "log_type": "windows_event",
                 "severity": "medium",
@@ -129,6 +134,7 @@ class RuleEngine:
             if "fail" in status and count >= 3:
                 confidence = min(1.0, 0.6 + 0.1 * (count - 3))
                 matches.append({
+                    "rule_id": "linux_sudo_abuse",
                     "rule_name": "linux_sudo_abuse",
                     "log_type": "journal",
                     "severity": "high" if count >= 6 else "medium",
@@ -147,6 +153,7 @@ class RuleEngine:
             if "fail" in status and count >= 5:
                 confidence = min(1.0, 0.7 + 0.05 * (count - 5))
                 matches.append({
+                    "rule_id": "linux_ssh_brute_force",
                     "rule_name": "linux_ssh_brute_force",
                     "log_type": "journal",
                     "severity": "high",
@@ -160,6 +167,7 @@ class RuleEngine:
         if any(word in (log.get("raw_message") or "").lower() for word in ["service crashed", "service failed", "service restart"]):
             svc = log.get("service") or log.get("process")
             matches.append({
+                "rule_id": "linux_service_anomaly",
                 "rule_name": "linux_service_anomaly",
                 "log_type": "journal",
                 "severity": "medium",
@@ -175,8 +183,8 @@ class RuleEngine:
         ip = log.get("ip")
         status = (log.get("status") or "").lower()
         event = (log.get("event") or "").lower()
-        print(f"DEBUG: Auth rule check - IP: {ip}, Status: {status}")
         user = (log.get("user") or "").lower()
+        raw_message = (log.get("raw_message") or "").lower()
         host = log.get("verified_agent_id") or log.get("host")
 
         if ip and "fail" in status:
@@ -191,7 +199,13 @@ class RuleEngine:
             if len(window) >= 10:
                 matches.append(self._match("auth_failure_spike", "medium", "10+ failed auth events from the same host within 5 minutes", "alert"))
 
-        if any(token in event for token in ("sudo", "su")) and user and user not in {"root", "admin"}:
+        if (
+            any(token in event for token in ("sudo", "su"))
+            and "fail" in status
+            and user
+            and user not in {"root", "admin"}
+            and any(token in raw_message for token in ("authentication failure", "failed", "incorrect password", "not in sudoers"))
+        ):
             matches.append(self._match("privilege_escalation", "critical", "Unauthorized sudo/su activity by a non-admin account", "alert_admin"))
 
         return matches
@@ -199,15 +213,16 @@ class RuleEngine:
     def _web_rules(self, log: dict[str, Any]) -> list[dict[str, Any]]:
         matches = []
         url = log.get("url") or ""
+        decoded_url = unquote_plus(url)
         user_agent = log.get("userAgent") or ""
         ip = log.get("ip")
         port = log.get("port")
 
-        if any(pattern.search(url) for pattern in self.sql_patterns):
+        if any(pattern.search(decoded_url) for pattern in self.sql_patterns):
             matches.append(self._match("sql_injection", "critical", "Web request matched SQL injection indicators", "block_ip"))
-        if any(pattern.search(url) for pattern in self.xss_patterns):
+        if any(pattern.search(decoded_url) for pattern in self.xss_patterns):
             matches.append(self._match("xss_attempt", "high", "Web request matched XSS indicators", "alert"))
-        if any(pattern.search(url) for pattern in self.traversal_patterns):
+        if any(pattern.search(decoded_url) for pattern in self.traversal_patterns):
             matches.append(self._match("directory_traversal", "critical", "Web request matched directory traversal indicators", "block_ip"))
         if self.suspicious_agents.search(user_agent):
             matches.append(self._match("suspicious_user_agent", "high", "Known offensive security tool user-agent observed", "alert"))
@@ -222,8 +237,30 @@ class RuleEngine:
 
     def _syslog_rules(self, log: dict[str, Any], timestamp: datetime) -> list[dict[str, Any]]:
         matches = []
+        message = (log.get("message") or "").lower()
         ip = log.get("ip")
         port = log.get("port")
+
+        if any(token in message for token in ("out of memory", "oom", "possible overload detected")):
+            matches.append(
+                self._match(
+                    "resource_exhaustion",
+                    "high",
+                    "System resource exhaustion indicators observed in syslog",
+                    "alert",
+                )
+            )
+
+        if any(token in message for token in ("entered failed state", "service failed", "segfault", "panic")):
+            matches.append(
+                self._match(
+                    "service_failure",
+                    "medium",
+                    "Service failure indicators observed in syslog",
+                    "alert",
+                )
+            )
+
         if ip and port:
             window = self.port_scan[ip]
             self._push_window(window, timestamp, 30, value=port)
@@ -234,6 +271,7 @@ class RuleEngine:
     @staticmethod
     def _match(rule_name: str, severity: str, description: str, action: str) -> dict[str, Any]:
         return {
+            "rule_id": rule_name,
             "rule_name": rule_name,
             "severity": severity,
             "description": description,

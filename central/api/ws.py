@@ -18,8 +18,13 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
         # First message must carry the auth token
         try:
             auth_message = await websocket.receive_json()
+        except WebSocketDisconnect:
+            return
         except Exception:
-            await websocket.close(code=1002, reason="Bad handshake")
+            try:
+                await websocket.close(code=1002, reason="Bad handshake")
+            except Exception:
+                pass
             return
 
         token = auth_message.get("token", "")

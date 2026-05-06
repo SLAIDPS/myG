@@ -9,6 +9,26 @@ AUTH_RE = re.compile(
 )
 IP_RE = re.compile(r"from\s+(?P<ip>\d+\.\d+\.\d+\.\d+)")
 PORT_RE = re.compile(r"port\s+(?P<port>\d+)")
+MONTHS = {
+    "jan": 1,
+    "feb": 2,
+    "mar": 3,
+    "apr": 4,
+    "may": 5,
+    "jun": 6,
+    "jul": 7,
+    "aug": 8,
+    "sep": 9,
+    "oct": 10,
+    "nov": 11,
+    "dec": 12,
+}
+USER_PATTERNS = [
+    re.compile(r"session opened for user (?P<user>\S+)", re.IGNORECASE),
+    re.compile(r"failed password for invalid user (?P<user>\S+)", re.IGNORECASE),
+    re.compile(r"failed password for (?P<user>\S+)", re.IGNORECASE),
+    re.compile(r"accepted password for (?P<user>\S+)", re.IGNORECASE),
+]
 
 
 def parse_auth_line(line: str) -> dict | None:
@@ -26,8 +46,11 @@ def parse_auth_line(line: str) -> dict | None:
     status = "failed" if "fail" in lowered or "invalid" in lowered else "success"
     event = "sudo" if "sudo" in lowered else "su" if " su " in f" {lowered} " else "ssh_auth"
     user = None
-    if "for " in message:
-        user = message.split("for ", 1)[1].split(" ", 1)[0]
+    for pattern in USER_PATTERNS:
+        user_match = pattern.search(message)
+        if user_match:
+            user = user_match.group("user")
+            break
     return {
         "log_type": "auth",
         "timestamp": _syslog_ts(match.group("month"), match.group("day"), match.group("time")),
@@ -42,8 +65,11 @@ def parse_auth_line(line: str) -> dict | None:
 
 def _syslog_ts(month: str, day: str, clock: str) -> str:
     current_year = datetime.now().year
-    m = month[:3].capitalize()
+    month_num = MONTHS.get(month.strip().lower()[:3])
+    if month_num is None:
+        return datetime.now().isoformat()
     try:
-        return datetime.strptime(f"{current_year} {m} {day.strip()} {clock.strip()}", "%Y %b %d %H:%M:%S").isoformat()
+        hour, minute, second = (int(part) for part in clock.strip().split(":"))
+        return datetime(current_year, month_num, int(day.strip()), hour, minute, second).isoformat()
     except Exception:
         return datetime.now().isoformat()
