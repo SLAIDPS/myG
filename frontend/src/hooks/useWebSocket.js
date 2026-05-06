@@ -20,7 +20,7 @@ export function useWebSocket({ onMessage, enabled = true }) {
   const reconnectTimer = useRef(null);
   const mountedRef = useRef(true);
 
-  const connect = useCallback(() => {
+  const connect = useCallback(function connectSocket() {
     if (!mountedRef.current || !enabled) return;
 
     if (typeof window === "undefined" || typeof window.WebSocket !== "function") {
@@ -63,7 +63,7 @@ export function useWebSocket({ onMessage, enabled = true }) {
       setStatus("reconnecting");
       const delay = backoffRef.current;
       backoffRef.current = Math.min(delay * 2, MAX_BACKOFF_MS);
-      reconnectTimer.current = setTimeout(connect, delay);
+      reconnectTimer.current = setTimeout(connectSocket, delay);
     };
   }, [enabled, onMessage]);
 

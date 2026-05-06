@@ -5,7 +5,7 @@ export function formatUTC(value) {
     if (Number.isNaN(d.getTime())) return String(value);
     // ISO-like, human readable UTC
     return d.toISOString().replace("T", " ").replace("Z", " UTC");
-  } catch (e) {
+  } catch {
     return String(value);
   }
 }

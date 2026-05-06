@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 # ─────────────────────────────────────────────
 #  SLAID — ML Detection Agent (Isolation Forest)
 # ─────────────────────────────────────────────
@@ -15,7 +17,11 @@ For a production deployment, replace with a pre-trained model loaded from disk.
 
 import logging
 import numpy as np
-from sklearn.ensemble import IsolationForest
+
+try:
+    from sklearn.ensemble import IsolationForest
+except Exception:  # pragma: no cover - exercised by import-time environments
+    IsolationForest = None  # type: ignore[assignment]
 
 from config import ISOLATION_CONTAMINATION, THREAT_THRESHOLD
 from utils.time import utc_now
@@ -39,9 +45,12 @@ class DetectionAgent:
         self._buffer:     list[list[float]] = []   # real observations buffer
         self._total_seen: int = 0
         self._bootstrapped = False
+        self._degraded_mode = IsolationForest is None
         self.name     = "ml_detection_agent"
         self.role     = "anomaly_detector"
         self.started  = utc_now()
+        if self._degraded_mode:
+            log.warning("scikit-learn not installed; backend ML agent running in degraded heuristic mode")
 
     # ── Public API ────────────────────────────
 
@@ -53,6 +62,8 @@ class DetectionAgent:
         features = self._extract_features(event)
 
         if self._model is None:
+            if self._degraded_mode:
+                return self._heuristic_score(features)
             self._bootstrap()
 
         # Buffer real samples and periodically retrain
@@ -63,6 +74,18 @@ class DetectionAgent:
 
         raw = self._model.score_samples([features])[0]  # typically -0.7 … 0.1
         return self._normalise(raw)
+
+    @staticmethod
+    def _heuristic_score(features: list[float]) -> float:
+        """Fallback scoring when scikit-learn is unavailable."""
+        port, _size, rate, _is_tcp, _is_udp, _is_icmp, privileged, known_bad = features
+        if known_bad:
+            return 0.95
+        if rate >= 80:
+            return 0.8
+        if privileged and port not in {53.0, 80.0, 443.0, 8080.0, 8443.0}:
+            return 0.45
+        return 0.0
 
     # ── Feature extraction ────────────────────
 
@@ -100,6 +123,9 @@ class DetectionAgent:
 
     def _bootstrap(self):
         """Train on synthetic 'normal' data so the model is immediately usable."""
+        if IsolationForest is None:  # pragma: no cover - guarded by score()
+            self._degraded_mode = True
+            return
         rng = np.random.default_rng(42)
         n   = self._BOOTSTRAP_SIZE
 

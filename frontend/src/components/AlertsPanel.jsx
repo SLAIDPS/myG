@@ -256,7 +256,7 @@ function AlertsPanel({ alerts = [], onRefresh, defaultAgentName, userRole = "adm
                               });
                               setEscalationMessage(`Queued block command for ${alert.ip}`);
                               onRefresh?.();
-                            } catch (error) {
+                            } catch {
                               setEscalationMessage("Failed to queue escalation command");
                             } finally {
                               setEscalating(null);

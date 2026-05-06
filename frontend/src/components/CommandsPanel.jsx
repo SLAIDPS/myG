@@ -68,7 +68,7 @@ function CommandsPanel({ commands = [], agents = [], onRefresh, userRole = "admi
       setReason("");
       setConfirmDangerous(false);
       onRefresh?.();
-    } catch (submitError) {
+    } catch {
       setError("Failed to queue command");
     } finally {
       setSubmitting(false);
